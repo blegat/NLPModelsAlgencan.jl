@@ -142,25 +142,23 @@ silently ignored.
 
 ## Use with JuMP
 
-Algencan is an NLPModels solver, so JuMP reaches it through
-[NLPModelsJuMP.jl](https://github.com/JuliaSmoothOptimizers/NLPModelsJuMP.jl),
-the generic MathOptInterface wrapper for NLPModels solvers. Install it alongside
-this package and pass `AlgencanSolver` as the `solver` attribute:
+To use Algencan from JuMP, install [NLPModelsJuMP.jl](https://github.com/JuliaSmoothOptimizers/NLPModelsJuMP.jl).
 
 ```julia
-using JuMP, NLPModelsJuMP, NLPModelsAlgencan
+using JuMP
+import NLPModelsJuMP
+import NLPModelsAlgencan
 
 model = Model(NLPModelsJuMP.Optimizer)
 set_attribute(model, "solver", NLPModelsAlgencan.AlgencanSolver)
-
-@variable(model, 0 <= x[1:2] <= 5)
-set_start_value.(x, 1.0)
-@objective(model, Min, x[1] * x[2] + 5)
-@constraint(model, x[1] + x[2] <= 5)
-@constraint(model, x[1]^2 + x[2]^2 == 10)
-
+@variable(model, x)
+@variable(model, y)
+@constraint(model, x + y == 2)
+@objective(model, Min, x^2 + y^2)
 optimize!(model)
-@show termination_status(model), objective_value(model), value.(x)
+
+termination_status(model)  # LOCALLY_SOLVED
+value(x), value(y)         # approximately (1.0, 1.0)
 ```
 
 Solver options are set the same way, using the names from
