@@ -169,9 +169,7 @@ mutable struct AlgencanSolver <: AbstractOptimizationSolver
 
         jrow_inds, jcol_inds = jac_structure(nlp)
         solver.j_row_inds, solver.j_col_inds = jrow_inds .- 1, jcol_inds .- 1
-        # Older NLPModels versions assume that every model supplies a Hessian.
-        solver.has_hessian = !isdefined(NLPModels, :get_hess_available) ||
-                             NLPModels.get_hess_available(nlp)
+        solver.has_hessian = NLPModels.get_hess_available(nlp)
         hrow_inds, hcol_inds = solver.has_hessian ? hess_structure(nlp) : (Int[], Int[])
         solver.h_row_inds, solver.h_col_inds = hrow_inds .- 1, hcol_inds .- 1
 
