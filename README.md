@@ -171,7 +171,7 @@ Two things to know about this path:
 
 * `set_silent(model)` suppresses the iteration table but not Algencan's banner
   and parameter listing, which Algencan always writes to standard output.
-* Use `dual` to query multipliers of general constraints.
+* Use `dual` to query constraint and variable-bound multipliers.
 
 To use Algencan directly on an `AbstractNLPModel`, without JuMP, see [First
 steps](https://pjssilva.github.io/NLPModelsAlgencan.jl/dev/first_steps/) in the

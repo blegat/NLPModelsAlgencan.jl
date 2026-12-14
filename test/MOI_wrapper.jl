@@ -1,10 +1,7 @@
 # MathOptInterface conformance suite, run against Algencan.
 #
 # Algencan has no MOI wrapper of its own. It is an NLPModels solver, and JuMP
-# reaches it through NLPModelsJuMP with the Algencan solver:
-#
-#     model = Model(NLPModelsAlgencan.Optimizer)
-#
+# reaches it through NLPModelsJuMP, with `algencan` as the solver.
 module TestMOI
 
 using Test
@@ -12,17 +9,14 @@ import MathOptInterface as MOI
 using NLPModelsJuMP: NLPModelsJuMP
 using NLPModelsAlgencan: NLPModelsAlgencan
 
-# Attributes that `NLPModelsJuMP.Optimizer` does not implement. Duals are the
-# notable one: Algencan returns multipliers, but the wrapper does not yet map
-# them onto MOI's constraint duals.
+# Attributes that `NLPModelsJuMP.Optimizer` does not implement.
 const EXCLUDED_ATTRIBUTES = Any[MOI.ConstraintBasisStatus,
                                 MOI.VariableBasisStatus,
                                 MOI.ConstraintName,
                                 MOI.VariableName,
                                 MOI.ObjectiveBound,
                                 MOI.SolverVersion,
-                                MOI.DualObjectiveValue,
-                                MOI.ConstraintDual]
+                                MOI.DualObjectiveValue]
 
 const EXCLUDED_TESTS = [
                         # ---------------------------------------------------------------------
@@ -32,10 +26,6 @@ const EXCLUDED_TESTS = [
                         # stationary point of the infeasibility measure it reports
                         # `LOCALLY_INFEASIBLE`, including for this unbounded LP.
                         r"^test_linear_DUAL_INFEASIBLE$",
-
-                        # NLPModelsJuMP 0.15 reports UNKNOWN_RESULT_STATUS for an infeasible primal.
-                        r"^test_conic_NormInfinityCone_INFEASIBLE$",
-                        r"^test_conic_NormOneCone_INFEASIBLE$",
 
                         # ---------------------------------------------------------------------
                         # Converges to an infeasible stationary point from the starting point the
