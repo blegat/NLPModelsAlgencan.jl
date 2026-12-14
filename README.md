@@ -142,28 +142,21 @@ silently ignored.
 
 ## Use with JuMP
 
-Add JuMP and NLPModelsJuMP to the environment where you installed NLPModelsAlgencan.
-The optimizer requires NLPModelsJuMP 0.16, currently available on its `main` branch.
+Install JuMP and NLPModelsJuMP alongside NLPModelsAlgencan with `pkg> add JuMP NLPModelsJuMP`.
 
 ```julia
-(@v1.x) pkg> add JuMP NLPModelsJuMP#main
-```
-
-```julia
-using JuMP
-import NLPModelsJuMP
-import NLPModelsAlgencan
+using JuMP, NLPModelsJuMP, NLPModelsAlgencan
 
 model = Model(NLPModelsAlgencan.Optimizer)
-@variable(model, x)
-@variable(model, y)
-c = @constraint(model, x + y == 2)
-@objective(model, Min, x^2 + y^2)
-optimize!(model)
 
-termination_status(model)  # LOCALLY_SOLVED
-value(x), value(y)         # approximately (1.0, 1.0)
-dual(c)                    # approximately 2.0
+@variable(model, 0 <= x[1:2] <= 5)
+set_start_value.(x, [1.0, 2.0])
+@objective(model, Min, x[1] * x[2] + 5)
+@constraint(model, x[1] + x[2] <= 5)
+@constraint(model, x[1]^2 + x[2]^2 == 10)
+
+optimize!(model)
+@show termination_status(model), objective_value(model), value.(x)
 ```
 
 Solver options are set the same way, using the names from
@@ -174,8 +167,11 @@ set_attribute(model, "epsfeas", 1.0e-10)
 set_attribute(model, "epsopt", 1.0e-10)
 ```
 
-`set_silent(model)` suppresses the iteration table. Algencan still prints its
-banner and parameter listing.
+Two things to know about this path:
+
+* `set_silent(model)` suppresses the iteration table but not Algencan's banner
+  and parameter listing, which Algencan always writes to standard output.
+* Use `dual` to query constraint and variable-bound multipliers.
 
 To use Algencan directly on an `AbstractNLPModel`, without JuMP, see [First
 steps](https://pjssilva.github.io/NLPModelsAlgencan.jl/dev/first_steps/) in the

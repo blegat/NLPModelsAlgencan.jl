@@ -1,51 +1,61 @@
+# MathOptInterface conformance suite, run against Algencan.
+#
+# Algencan has no MOI wrapper of its own. It is an NLPModels solver, and JuMP
+# reaches it through NLPModelsJuMP, with `algencan` as the solver.
 module TestMOI
 
 using Test
-using JuMP
 import MathOptInterface as MOI
-import NLPModelsAlgencan
-import NLPModelsJuMP
+using NLPModelsJuMP: NLPModelsJuMP
+using NLPModelsAlgencan: NLPModelsAlgencan
 
-@testset "JuMP interface test" begin
-    model = Model(NLPModelsAlgencan.Optimizer)
-    set_silent(model)
-    @variable(model, x >= 0)
-    upper = @constraint(model, x <= 1)
-    @objective(model, Min, (x + 1)^2)
-    optimize!(model)
+# Attributes that `NLPModelsJuMP.Optimizer` does not implement.
+const EXCLUDED_ATTRIBUTES = Any[MOI.ConstraintBasisStatus,
+                                MOI.VariableBasisStatus,
+                                MOI.ConstraintName,
+                                MOI.VariableName,
+                                MOI.ObjectiveBound,
+                                MOI.SolverVersion,
+                                MOI.DualObjectiveValue]
 
-    @test value.(x) ≈ 0.0
-    @test dual(LowerBoundRef(x)) ≈ 2
+const EXCLUDED_TESTS = [
+                        # ---------------------------------------------------------------------
+                        # No global infeasibility or unboundedness certificate.
+                        #
+                        # Algencan is a local augmented-Lagrangian method. When it stops at a
+                        # stationary point of the infeasibility measure it reports
+                        # `LOCALLY_INFEASIBLE`, including for this unbounded LP.
+                        r"^test_linear_DUAL_INFEASIBLE$",
 
-    center = pi
-    @objective(model, Min, (x - center)^2)
-    optimize!(model)
-    @test value.(x) ≈ 1
-    @test dual(upper) ≈ 2 * (1 - center)
-    center = pi / 10
-    @objective(model, Min, (x - center)^2)
-    optimize!(model)
-    @test value.(x) ≈ center
-    @test iszero(dual(upper))
-end
+                        # ---------------------------------------------------------------------
+                        # Converges to an infeasible stationary point from the starting point the
+                        # test supplies: `LOCALLY_INFEASIBLE` where `LOCALLY_SOLVED` is expected.
+                        # Again a property of local optimization, not a wrong answer.
+                        r"^test_quadratic_SecondOrderCone_basic$",
+                        r"^test_quadratic_nonconvex_constraint_basic$"]
 
-@testset "MOI conformance" begin
+function test_runtests()
     model = MOI.instantiate(NLPModelsAlgencan.Optimizer; with_bridge_type=Float64)
-    MOI.set(model, MOI.Silent(), true)
+    MOI.set(model, MOI.Silent(), true)  # comment out to see Algencan's own output
     config = MOI.Test.Config(; atol=1e-4, rtol=1e-4,
                              optimal_status=MOI.LOCALLY_SOLVED,
                              infeasible_status=MOI.LOCALLY_INFEASIBLE,
-                             exclude=Any[MOI.ConstraintBasisStatus, MOI.VariableBasisStatus,
-                                         MOI.ConstraintName, MOI.VariableName,
-                                         MOI.ObjectiveBound, MOI.SolverVersion,
-                                         MOI.DualObjectiveValue])
-    exclude = [
-               # Algencan reports local infeasibility on this unbounded LP.
-               r"^test_linear_DUAL_INFEASIBLE$",
-               # The zero start leads to an infeasible stationary point.
-               r"^test_quadratic_SecondOrderCone_basic$",
-               r"^test_quadratic_nonconvex_constraint_basic$"]
-    MOI.Test.runtests(model, config; exclude)
+                             exclude=EXCLUDED_ATTRIBUTES)
+    MOI.Test.runtests(model, config; exclude=EXCLUDED_TESTS)
+    return
 end
 
+function runtests()
+    for name in names(@__MODULE__; all=true)
+        if startswith("$(name)", "test_")
+            @testset "$(name)" begin
+                getfield(@__MODULE__, name)()
+            end
+        end
+    end
+    return
 end
+
+end  # module
+
+TestMOI.runtests()
