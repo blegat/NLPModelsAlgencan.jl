@@ -1,11 +1,9 @@
 # MathOptInterface conformance suite, run against Algencan.
 #
 # Algencan has no MOI wrapper of its own. It is an NLPModels solver, and JuMP
-# reaches it through `NLPModelsJuMP.Optimizer`, the generic MOI wrapper for any
-# `SolverCore.AbstractOptimizationSolver`:
+# reaches it through NLPModelsJuMP with the Algencan solver:
 #
-#     model = Model(NLPModelsJuMP.Optimizer)
-#     set_attribute(model, "solver", NLPModelsAlgencan.AlgencanSolver)
+#     model = Model(NLPModelsAlgencan.Optimizer)
 #
 # That is the path exercised here. 541 of the 561 `MOI.Test` tests pass; the 20
 # exclusions below are grouped by cause and each group is explained.
@@ -85,8 +83,7 @@ const EXCLUDED_TESTS = [
                         r"^test_model_copy_to_UnsupportedAttribute$"]
 
 function test_runtests()
-    model = MOI.instantiate(NLPModelsJuMP.Optimizer; with_bridge_type=Float64)
-    MOI.set(model, MOI.RawOptimizerAttribute("solver"), NLPModelsAlgencan.AlgencanSolver)
+    model = MOI.instantiate(NLPModelsAlgencan.Optimizer; with_bridge_type=Float64)
     MOI.set(model, MOI.Silent(), true)  # comment out to see Algencan's own output
     config = MOI.Test.Config(; atol=1.0e-2,
                              optimal_status=MOI.LOCALLY_SOLVED,

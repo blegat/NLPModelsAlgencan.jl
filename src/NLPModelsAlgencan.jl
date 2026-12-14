@@ -102,6 +102,13 @@ end
 
 export algencan, solve!, set_algencan_library!
 
+"""
+    NLPModelsAlgencan.Optimizer
+
+JuMP optimizer for Algencan, available when NLPModelsJuMP is loaded.
+"""
+global Optimizer
+
 "Processes and stores data from an AbstractNLPModel to be used by Algencan
 subroutines"
 mutable struct AlgencanSolver <: AbstractOptimizationSolver

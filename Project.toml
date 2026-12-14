@@ -13,11 +13,20 @@ Preferences = "21216c6a-2e73-6563-6e65-726566657250"
 SolverCore = "ff4d7338-4cf1-434d-91df-b86cb86fb843"
 SparseArrays = "2f01184e-e22b-5df5-ae63-d93ebab69eaf"
 
+[weakdeps]
+MathOptInterface = "b8f27783-ece8-5eb3-8dc8-9495eed66fee"
+NLPModelsJuMP = "792afdf1-32c1-5681-94e0-d7bf7a5df49e"
+
+[extensions]
+NLPModelsAlgencanNLPModelsJuMPExt = ["MathOptInterface", "NLPModelsJuMP"]
+
 [compat]
 Algencan_jll = "3.1.2"
 Libdl = "1"
 LinearAlgebra = "1"
+MathOptInterface = "1.56"
 NLPModels = "0.18 - 0.21"
+NLPModelsJuMP = "0.15"
 OpenBLAS32_jll = "0.3"
 Preferences = "1"
 SolverCore = "0.3"

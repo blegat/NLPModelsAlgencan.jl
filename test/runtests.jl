@@ -217,8 +217,7 @@ end
 @testset "JuMP interface test" begin
 
     # Create a simple model and optimize
-    model = Model(NLPModelsJuMP.Optimizer)
-    set_attribute(model, "solver", NLPModelsAlgencan.AlgencanSolver)
+    model = Model(NLPModelsAlgencan.Optimizer)
     @variable(model, x >= 0)
     @constraint(model, x <= 1)
     @objective(model, Min, x^2)
