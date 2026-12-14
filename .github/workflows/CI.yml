@@ -50,10 +50,24 @@ jobs:
           fi
           gfortran --version
       - uses: julia-actions/julia-buildpkg@latest
-      - uses: julia-actions/julia-runtest@latest
+      # Julia 1.10 cannot resolve the unreleased NLPModelsJuMP 0.16 via [sources].
+      - name: Run tests
+        shell: julia --color=yes {0}
+        run: |
+          import Pkg
+          Pkg.activate(; temp=true)
+          Pkg.add(Pkg.PackageSpec(name="NLPModelsJuMP", rev="main"))
+          Pkg.develop(path=pwd())
+          Pkg.test("NLPModelsAlgencan"; coverage=true)
       # Documentation and coverage are published once, from Linux. Running them
       # on every platform would have the three jobs racing to deploy the same
       # docs and uploading three coverage reports for one commit.
+      - name: Install NLPModelsJuMP for the documentation examples
+        if: matrix.os == 'ubuntu-latest'
+        shell: julia --project=docs --color=yes {0}
+        run: |
+          import Pkg
+          Pkg.add(Pkg.PackageSpec(name="NLPModelsJuMP", rev="main"))
       - uses: julia-actions/julia-docdeploy@latest
         if: matrix.os == 'ubuntu-latest'
         env:

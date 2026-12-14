@@ -142,23 +142,28 @@ silently ignored.
 
 ## Use with JuMP
 
-To use Algencan from JuMP, install [NLPModelsJuMP.jl](https://github.com/JuliaSmoothOptimizers/NLPModelsJuMP.jl).
+Add JuMP and NLPModelsJuMP to the environment where you installed NLPModelsAlgencan.
+The optimizer requires NLPModelsJuMP 0.16, currently available on its `main` branch.
+
+```julia
+(@v1.x) pkg> add JuMP NLPModelsJuMP#main
+```
 
 ```julia
 using JuMP
 import NLPModelsJuMP
 import NLPModelsAlgencan
 
-model = Model(NLPModelsJuMP.Optimizer)
-set_attribute(model, "solver", NLPModelsAlgencan.AlgencanSolver)
+model = Model(NLPModelsAlgencan.Optimizer)
 @variable(model, x)
 @variable(model, y)
-@constraint(model, x + y == 2)
+c = @constraint(model, x + y == 2)
 @objective(model, Min, x^2 + y^2)
 optimize!(model)
 
 termination_status(model)  # LOCALLY_SOLVED
 value(x), value(y)         # approximately (1.0, 1.0)
+dual(c)                    # approximately 2.0
 ```
 
 Solver options are set the same way, using the names from
@@ -169,13 +174,8 @@ set_attribute(model, "epsfeas", 1.0e-10)
 set_attribute(model, "epsopt", 1.0e-10)
 ```
 
-Two things to know about this path:
-
-* `set_silent(model)` suppresses the iteration table but not Algencan's banner
-  and parameter listing, which Algencan always writes to standard output.
-* Constraint duals are not yet mapped onto MathOptInterface. Algencan does
-  compute the multipliers; they are available from the NLPModels interface via
-  `stats.multipliers`.
+`set_silent(model)` suppresses the iteration table. Algencan still prints its
+banner and parameter listing.
 
 To use Algencan directly on an `AbstractNLPModel`, without JuMP, see [First
 steps](https://pjssilva.github.io/NLPModelsAlgencan.jl/dev/first_steps/) in the

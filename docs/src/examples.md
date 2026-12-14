@@ -24,16 +24,15 @@ using JuMP
 using NLPModelsJuMP
 using NLPModelsAlgencan
 
-# Define a problem usng JuMP
-model = Model(NLPModelsJuMP.Optimizer)
-set_attribute(model, "solver", NLPModelsAlgencan.AlgencanSolver)
+# Define a problem using JuMP
+model = Model(NLPModelsAlgencan.Optimizer)
 @variable(model, x[i=1:2], start = [-1.2; 1.0][i])
 @objective(model, Min, (x[1] - 1)^2 + 100 * (x[2] - x[1]^2)^2)
 @constraint(model, x[1]^2 + x[2]^2 == 1)
 
 # Solve problem
 optimize!(model)
-@show values.(x)
+@show value.(x)
 ```
 
 ## Using [CUTEst](https://github.com/JuliaSmoothOptimizers/CUTEst.jl) Models

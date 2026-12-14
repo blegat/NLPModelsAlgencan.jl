@@ -102,6 +102,13 @@ end
 
 export algencan, solve!, set_algencan_library!
 
+"""
+    NLPModelsAlgencan.Optimizer
+
+JuMP optimizer for Algencan, available when NLPModelsJuMP is loaded.
+"""
+global Optimizer
+
 "Processes and stores data from an AbstractNLPModel to be used by Algencan
 subroutines"
 mutable struct AlgencanSolver <: AbstractOptimizationSolver
@@ -121,6 +128,7 @@ mutable struct AlgencanSolver <: AbstractOptimizationSolver
     # bound
     j_row_inds::Vector{Int}         # NNZ row indexes of sparse const. Jacobian.
     j_col_inds::Vector{Int}         # NNZ col indexes of sparse const. Jacobian.
+    has_hessian::Bool
     h_row_inds::Vector{Int}         # NNZ row indexes of sparse Lag. Hessian.
     h_col_inds::Vector{Int}         # NNZ col indexes of sparse Lag. Hessian.
     is_equality::Vector{UInt8}      # 1 if equality, 0 if inequality
@@ -161,7 +169,10 @@ mutable struct AlgencanSolver <: AbstractOptimizationSolver
 
         jrow_inds, jcol_inds = jac_structure(nlp)
         solver.j_row_inds, solver.j_col_inds = jrow_inds .- 1, jcol_inds .- 1
-        hrow_inds, hcol_inds = hess_structure(nlp)
+        # Older NLPModels versions assume that every model supplies a Hessian.
+        solver.has_hessian = !isdefined(NLPModels, :get_hess_available) ||
+                             NLPModels.get_hess_available(nlp)
+        hrow_inds, hcol_inds = solver.has_hessian ? hess_structure(nlp) : (Int[], Int[])
         solver.h_row_inds, solver.h_col_inds = hrow_inds .- 1, hcol_inds .- 1
 
         solver.options = Dict(:epsfeas => atol, :epsopt => atol, :efstain => sqrt.(atol),
@@ -340,7 +351,7 @@ function SolverCore.solve!(solver::AlgencanSolver, nlp::AbstractNLPModel,
     coded = zeros(UInt8, 11)
     coded[7] = UInt8(1)
     coded[8] = UInt8(1)
-    coded[10] = UInt8(1)
+    coded[10] = solver.has_hessian
     coded[11] = UInt8(0)
     checkder = UInt8(0)
 
@@ -500,18 +511,34 @@ function SolverCore.solve!(solver::AlgencanSolver, nlp::AbstractNLPModel,
     # Recover status information
     solver.status = find_status(solver, cnorm[1], snorm[1], nlpsupn[1], Int(inform[1]))
 
-    Δt = (time_ns() - start_time) / 1.0e+9
-
     SolverCore.reset!(stats)
-    stats.status = solver.status
-    stats.solution = solver.x
-    stats.objective = solver.obj_val
-    stats.dual_feas = max(nlpsupn[1], snorm[1])
-    stats.primal_feas = cnorm[1]
-    stats.elapsed_time = Δt
-    stats.multipliers = solver.mult[1:(solver.m)]
-    stats.solver_specific = Dict(:nfc => solver.nfc, :ngjac => solver.ngjac,
-                                 :nhl => solver.nhl, :nhlp => solver.nhlp)
+    SolverCore.set_status!(stats, solver.status)
+    SolverCore.set_solution!(stats, solver.x)
+    SolverCore.set_objective!(stats, solver.obj_val)
+    SolverCore.set_residuals!(stats, cnorm[1], max(nlpsupn[1], snorm[1]))
+    SolverCore.set_constraint_multipliers!(stats, solver.mult)
+    if solver.status == :first_order && has_bounds(nlp)
+        # Algencan returns only row multipliers. Recover bound multipliers
+        # from the projection of the Lagrangian gradient step x - g onto the box.
+        x = solver.x
+        g = solver.sense .* grad(nlp, x)
+        if solver.m > 0
+            values = jac_coord(nlp, x)
+            for k in eachindex(values)
+                row = solver.j_row_inds[k] + 1
+                col = solver.j_col_inds[k] + 1
+                g[col] += values[k] * solver.mult[row]
+            end
+        end
+        zL = @. max(g - (x - nlp.meta.lvar), 0.0)
+        zU = @. max(-g - (nlp.meta.uvar - x), 0.0)
+        SolverCore.set_bounds_multipliers!(stats, zL, zU)
+    end
+    SolverCore.set_solver_specific!(stats, :nfc, solver.nfc)
+    SolverCore.set_solver_specific!(stats, :ngjac, solver.ngjac)
+    SolverCore.set_solver_specific!(stats, :nhl, solver.nhl)
+    SolverCore.set_solver_specific!(stats, :nhlp, solver.nhlp)
+    SolverCore.set_time!(stats, (time_ns() - start_time) / 1.0e+9)
     return stats
 end
 

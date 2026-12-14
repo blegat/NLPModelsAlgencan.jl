@@ -69,8 +69,7 @@ model the same problem as before, it could be done as follows:
 using JuMP, NLPModelsJuMP, NLPModelsAlgencan
 
 # Create a new JuMP Model and set Algencan as solver
-model = Model(NLPModelsJuMP.Optimizer)
-set_attribute(model, "solver", NLPModelsAlgencan.AlgencanSolver)
+model = Model(NLPModelsAlgencan.Optimizer)
 
 # Define the model
 @variable(model, 0 ≤ x[1:2] ≤ 5)
