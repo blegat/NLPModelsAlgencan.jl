@@ -510,6 +510,23 @@ function SolverCore.solve!(solver::AlgencanSolver, nlp::AbstractNLPModel,
     stats.primal_feas = cnorm[1]
     stats.elapsed_time = Δt
     stats.multipliers = solver.mult[1:(solver.m)]
+    if solver.status == :first_order && has_bounds(nlp)
+        # Algencan returns only row multipliers. Recover bound multipliers
+        # from the projection of the Lagrangian gradient step x - g onto the box.
+        x = solver.x
+        g = solver.sense .* grad(nlp, x)
+        if solver.m > 0
+            values = jac_coord(nlp, x)
+            for k in eachindex(values)
+                row = solver.j_row_inds[k] + 1
+                col = solver.j_col_inds[k] + 1
+                g[col] += values[k] * solver.mult[row]
+            end
+        end
+        zL = @. max(g - (x - nlp.meta.lvar), 0.0)
+        zU = @. max(-g - (nlp.meta.uvar - x), 0.0)
+        SolverCore.set_bounds_multipliers!(stats, zL, zU)
+    end
     stats.solver_specific = Dict(:nfc => solver.nfc, :ngjac => solver.ngjac,
                                  :nhl => solver.nhl, :nhlp => solver.nhlp)
     return stats
