@@ -19,6 +19,14 @@ include("problems/autodiff/hs104.jl")
            -0.8472008503830812, 0.0] rtol = 1.0e-6
 end
 
+@testset "Variable bound multipliers" begin
+    nlp = ADNLPModel(x -> 2x[1] - 3x[2], zeros(2), [0.0, -Inf], [Inf, 1.0])
+    stats = algencan(nlp; verbose=0)
+    @test stats.bounds_multipliers_reliable
+    @test stats.multipliers_L ≈ [2.0, 0.0]
+    @test stats.multipliers_U ≈ [0.0, 3.0]
+end
+
 @testset "Autodiff params tests" begin
     # Improves precision
     stats = algencan(hs12(); epsfeas=1.0e-13, epsopt=1.0e-13)
