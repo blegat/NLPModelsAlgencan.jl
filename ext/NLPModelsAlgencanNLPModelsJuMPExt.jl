@@ -6,7 +6,7 @@ import NLPModelsJuMP
 
 function __init__()
     optimizer = MOI.OptimizerWithAttributes(NLPModelsJuMP.Optimizer,
-                                            "solver" => NLPModelsAlgencan.AlgencanSolver)
+                                            "solver" => NLPModelsAlgencan.algencan)
     setglobal!(NLPModelsAlgencan, :Optimizer, optimizer)
     return
 end
